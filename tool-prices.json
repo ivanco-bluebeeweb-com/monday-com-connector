@@ -1,9 +1,17 @@
 {
-  "connect_monday_com": 0,
+  "connect_monday": 0,
   "list_connections": 0,
-  "disconnect_monday_com": 0,
-  "get_overview": 1,
-  "audit_health": 2,
-  "list_resources": 1,
-  "get_resource": 1
+  "disconnect_monday": 0,
+  "list_boards": 8,
+  "get_board": 8,
+  "create_board": 16,
+  "list_items": 8,
+  "get_item": 8,
+  "create_item": 16,
+  "update_item_column": 16,
+  "delete_item": 16,
+  "create_update": 16,
+  "list_workspaces": 8,
+  "create_webhook": 16,
+  "audit_monday_health": 40
 }

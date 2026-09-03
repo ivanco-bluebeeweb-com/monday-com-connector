@@ -1,47 +1,31 @@
-"""Main entrypoint for monday.com Connector."""
-from __future__ import annotations
+"""App entry point registering tools and panels for monday.com Connector."""
 from app import ext
 import handlers_connection as hc
 import handlers_resources as hr
 import panels
-import panels_settings
 
-# Register tools
-ext.register_tool(
-    name="connect_monday_com",
-    handler=hc.connect_monday_com,
-    description="Connect a monday.com workspace by saving an API key."
-)
-ext.register_tool(
-    name="list_connections",
-    handler=hc.list_connections,
-    description="List connected monday.com workspaces."
-)
-ext.register_tool(
-    name="disconnect_monday_com",
-    handler=hc.disconnect_monday_com,
-    description="Disconnect a monday.com workspace."
-)
-ext.register_tool(
-    name="get_overview",
-    handler=hr.get_overview,
-    description="Read monday.com account overview and status."
-)
-ext.register_tool(
-    name="audit_health",
-    handler=hr.audit_health,
-    description="Build health audit report for monday.com connection."
-)
-ext.register_tool(
-    name="list_resources",
-    handler=hr.list_resources,
-    description="List resources in monday.com."
-)
-ext.register_tool(
-    name="get_resource",
-    handler=hr.get_resource,
-    description="Get details of a monday.com resource."
-)
+# Register connection tools
+ext.register_tool(hc.connect_monday)
+ext.register_tool(hc.list_connections)
+ext.register_tool(hc.disconnect_monday)
+
+# Register functional tools
+ext.register_tool(hr.list_boards)
+ext.register_tool(hr.get_board)
+ext.register_tool(hr.create_board)
+ext.register_tool(hr.list_items)
+ext.register_tool(hr.get_item)
+ext.register_tool(hr.create_item)
+ext.register_tool(hr.update_item_column)
+ext.register_tool(hr.delete_item)
+ext.register_tool(hr.create_update)
+ext.register_tool(hr.list_workspaces)
+ext.register_tool(hr.create_webhook)
+ext.register_tool(hr.audit_monday_health)
+
+# Register panels
+ext.register_panel(panels.main_panel, id="main")
+ext.register_panel(panels.settings_panel, id="__panel__monday_com_settings")
 
 if __name__ == "__main__":
     ext.run()

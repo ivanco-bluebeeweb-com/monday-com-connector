@@ -2,19 +2,20 @@
   "manifest_schema_version": 3,
   "sdk_version": "5.13.1",
   "app_id": "monday-com-connector",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "name": "monday.com",
-  "description": "Official Imperal connector for monday.com (C25. Project & Work Management). Connect via API key and manage operations securely.",
+  "description": "Comprehensive monday.com connector: boards, items, column values, updates, workspaces, webhooks, and health audits via GraphQL API v2.",
   "icon": "icon.svg",
   "actions_explicit": true,
   "system": false,
   "capabilities": [
-    "monday-com:manage"
+    "monday:read",
+    "monday:write"
   ],
   "tools": [
     {
-      "name": "connect_monday_com",
-      "description": "Connect a monday.com workspace by saving an API key.",
+      "name": "connect_monday",
+      "description": "Connect monday.com via Personal API Token.",
       "parameters_schema": {
         "type": "object",
         "properties": {
@@ -22,30 +23,26 @@
             "type": "string",
             "default": ""
           },
-          "api_key": {
+          "api_token": {
             "type": "string"
-          },
-          "base_url": {
-            "type": "string",
-            "default": ""
           }
         },
         "required": [
-          "api_key"
+          "api_token"
         ]
       }
     },
     {
       "name": "list_connections",
-      "description": "List connected monday.com workspaces.",
+      "description": "List connected monday.com accounts.",
       "parameters_schema": {
         "type": "object",
         "properties": {}
       }
     },
     {
-      "name": "disconnect_monday_com",
-      "description": "Disconnect a monday.com workspace.",
+      "name": "disconnect_monday",
+      "description": "Disconnect a monday.com account.",
       "parameters_schema": {
         "type": "object",
         "properties": {
@@ -57,34 +54,224 @@
       }
     },
     {
-      "name": "get_overview",
-      "description": "Read monday.com account overview and status.",
+      "name": "list_boards",
+      "description": "List monday.com boards, optionally filtered by workspace.",
       "parameters_schema": {
         "type": "object",
         "properties": {
           "connection_id": {
             "type": "string",
             "default": ""
+          },
+          "limit": {
+            "type": "integer",
+            "default": 25
+          },
+          "page": {
+            "type": "integer",
+            "default": 1
+          },
+          "workspace_id": {
+            "type": "integer"
           }
         }
       }
     },
     {
-      "name": "audit_health",
-      "description": "Build health audit report for monday.com connection.",
+      "name": "get_board",
+      "description": "Get detailed structure of a board including columns and groups.",
       "parameters_schema": {
         "type": "object",
         "properties": {
           "connection_id": {
             "type": "string",
             "default": ""
+          },
+          "board_id": {
+            "type": "integer"
           }
-        }
+        },
+        "required": [
+          "board_id"
+        ]
       }
     },
     {
-      "name": "list_resources",
-      "description": "List resources in monday.com.",
+      "name": "create_board",
+      "description": "Create a new board in monday.com.",
+      "parameters_schema": {
+        "type": "object",
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "default": ""
+          },
+          "name": {
+            "type": "string"
+          },
+          "board_kind": {
+            "type": "string",
+            "default": "public"
+          },
+          "workspace_id": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    {
+      "name": "list_items",
+      "description": "List items on a board with pagination.",
+      "parameters_schema": {
+        "type": "object",
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "default": ""
+          },
+          "board_id": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer",
+            "default": 50
+          },
+          "cursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "board_id"
+        ]
+      }
+    },
+    {
+      "name": "get_item",
+      "description": "Get item details including column values and updates.",
+      "parameters_schema": {
+        "type": "object",
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "default": ""
+          },
+          "item_id": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_id"
+        ]
+      }
+    },
+    {
+      "name": "create_item",
+      "description": "Create a new item on a board.",
+      "parameters_schema": {
+        "type": "object",
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "default": ""
+          },
+          "board_id": {
+            "type": "integer"
+          },
+          "item_name": {
+            "type": "string"
+          },
+          "group_id": {
+            "type": "string"
+          },
+          "column_values": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "board_id",
+          "item_name"
+        ]
+      }
+    },
+    {
+      "name": "update_item_column",
+      "description": "Update a single column value of an item.",
+      "parameters_schema": {
+        "type": "object",
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "default": ""
+          },
+          "board_id": {
+            "type": "integer"
+          },
+          "item_id": {
+            "type": "integer"
+          },
+          "column_id": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "board_id",
+          "item_id",
+          "column_id",
+          "value"
+        ]
+      }
+    },
+    {
+      "name": "delete_item",
+      "description": "Delete an item from a board.",
+      "parameters_schema": {
+        "type": "object",
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "default": ""
+          },
+          "item_id": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_id"
+        ]
+      }
+    },
+    {
+      "name": "create_update",
+      "description": "Post an update/comment on an item.",
+      "parameters_schema": {
+        "type": "object",
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "default": ""
+          },
+          "item_id": {
+            "type": "integer"
+          },
+          "body": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "body"
+        ]
+      }
+    },
+    {
+      "name": "list_workspaces",
+      "description": "List workspaces in monday.com.",
       "parameters_schema": {
         "type": "object",
         "properties": {
@@ -95,17 +282,13 @@
           "limit": {
             "type": "integer",
             "default": 50
-          },
-          "cursor": {
-            "type": "string",
-            "default": ""
           }
         }
       }
     },
     {
-      "name": "get_resource",
-      "description": "Get details of a monday.com resource.",
+      "name": "create_webhook",
+      "description": "Create a webhook subscription for board events.",
       "parameters_schema": {
         "type": "object",
         "properties": {
@@ -113,14 +296,71 @@
             "type": "string",
             "default": ""
           },
-          "resource_id": {
+          "board_id": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          },
+          "event": {
             "type": "string"
           }
         },
         "required": [
-          "resource_id"
+          "board_id",
+          "url",
+          "event"
         ]
       }
+    },
+    {
+      "name": "audit_monday_health",
+      "description": "Audit monday.com account connectivity and board health.",
+      "parameters_schema": {
+        "type": "object",
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "default": ""
+          }
+        }
+      }
     }
-  ]
+  ],
+  "panels": [
+    {
+      "id": "main",
+      "title": "monday.com",
+      "description": "monday.com workspaces, boards, and items management."
+    }
+  ],
+  "pricing": {
+    "model": "per_action",
+    "currency": "tokens",
+    "monthly_price": 0,
+    "revenue_split_dev": 70,
+    "free_tools": [
+      "connect_monday",
+      "list_connections",
+      "disconnect_monday"
+    ],
+    "tool_prices": {
+      "connect_monday": 0,
+      "list_connections": 0,
+      "disconnect_monday": 0,
+      "list_boards": 8,
+      "get_board": 8,
+      "create_board": 16,
+      "list_items": 8,
+      "get_item": 8,
+      "create_item": 16,
+      "update_item_column": 16,
+      "delete_item": 16,
+      "create_update": 16,
+      "list_workspaces": 8,
+      "create_webhook": 16,
+      "audit_monday_health": 40
+    },
+    "notes": "Canonical pricing aligned with PRICING_POLICY.md (standard scale 0/8/16/20/40/60)."
+  }
 }
