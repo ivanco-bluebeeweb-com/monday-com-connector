@@ -1,0 +1,126 @@
+{
+  "manifest_schema_version": 3,
+  "sdk_version": "5.13.1",
+  "app_id": "monday-com-connector",
+  "version": "0.1.0",
+  "name": "monday.com",
+  "description": "Official Imperal connector for monday.com (C25. Project & Work Management). Connect via API key and manage operations securely.",
+  "icon": "icon.svg",
+  "actions_explicit": true,
+  "system": false,
+  "capabilities": [
+    "monday-com:manage"
+  ],
+  "tools": [
+    {
+      "name": "connect_monday_com",
+      "description": "Connect a monday.com workspace by saving an API key.",
+      "parameters_schema": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "default": ""
+          },
+          "api_key": {
+            "type": "string"
+          },
+          "base_url": {
+            "type": "string",
+            "default": ""
+          }
+        },
+        "required": [
+          "api_key"
+        ]
+      }
+    },
+    {
+      "name": "list_connections",
+      "description": "List connected monday.com workspaces.",
+      "parameters_schema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "disconnect_monday_com",
+      "description": "Disconnect a monday.com workspace.",
+      "parameters_schema": {
+        "type": "object",
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "default": ""
+          }
+        }
+      }
+    },
+    {
+      "name": "get_overview",
+      "description": "Read monday.com account overview and status.",
+      "parameters_schema": {
+        "type": "object",
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "default": ""
+          }
+        }
+      }
+    },
+    {
+      "name": "audit_health",
+      "description": "Build health audit report for monday.com connection.",
+      "parameters_schema": {
+        "type": "object",
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "default": ""
+          }
+        }
+      }
+    },
+    {
+      "name": "list_resources",
+      "description": "List resources in monday.com.",
+      "parameters_schema": {
+        "type": "object",
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "default": ""
+          },
+          "limit": {
+            "type": "integer",
+            "default": 50
+          },
+          "cursor": {
+            "type": "string",
+            "default": ""
+          }
+        }
+      }
+    },
+    {
+      "name": "get_resource",
+      "description": "Get details of a monday.com resource.",
+      "parameters_schema": {
+        "type": "object",
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "default": ""
+          },
+          "resource_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "resource_id"
+        ]
+      }
+    }
+  ]
+}
