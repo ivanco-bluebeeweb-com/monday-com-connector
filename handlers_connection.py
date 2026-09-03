@@ -3,8 +3,12 @@ from __future__ import annotations
 import json
 import uuid
 from imperal_sdk import ActionResult
+from app import chat
 from monday_client import MondayClient
-from schemas import ConnectMondayParams, ConnectionIdParams, ConnectionList, ConnectionRecord
+from schemas import (
+    ConnectMondayParams, ConnectionIdParams, ConnectionList,
+    ConnectionRecord, ConnectResult, DeleteResult, NoParams
+)
 
 _SECRET_KEY = "monday_connections"
 
@@ -38,62 +42,78 @@ async def resolve_connection(ctx, conn_id: str = "") -> dict:
             return c
     return conns[0]
 
-async def connect_monday(params: ConnectMondayParams, ctx) -> ActionResult:
+@chat.function(
+    "connect_monday",
+    "Connect your own monday.com account by saving its API token.",
+    action_type="write",
+    chain_callable=True,
+    event="monday-com-connector.connect_monday",
+    effects=["create:connection"],
+    data_model=ConnectResult
+)
+async def connect_monday(ctx, params: ConnectMondayParams) -> ActionResult:
+    """Connect a monday.com account after validating API token."""
     client = MondayClient(api_token=params.api_token)
     try:
-        user_info = await client.test_auth()
+        await client.test_auth()
     except Exception as e:
-        return ActionResult.error(f"Failed to authenticate with monday.com: {e}")
+        return ActionResult.error(f"Failed to authenticate with monday.com API v2: {e}")
 
+    conn_id = str(uuid.uuid4())
     conns = await _load_connections(ctx)
-    conn_id = f"monday_{uuid.uuid4().hex[:8]}"
-    name = params.label or f"monday ({user_info.get('email', 'User')})"
     for c in conns:
         c["is_active"] = False
 
     new_conn = {
         "id": conn_id,
-        "label": name,
+        "label": params.label or f"monday.com ({_mask(params.api_token)})",
         "api_token": params.api_token,
         "is_active": True,
-        "user_name": user_info.get("name", ""),
-        "email": user_info.get("email", "")
     }
     conns.append(new_conn)
     await _save_connections(ctx, conns)
+    return ActionResult.success(
+        ConnectResult(id=conn_id, label=new_conn["label"], status="connected"),
+        summary=f"Connected monday.com: {new_conn['label']}"
+    )
 
-    return ActionResult.ok({
-        "connection_id": conn_id,
-        "label": name,
-        "user": user_info
-    }, summary=f"Connected monday.com as {name}")
-
-async def list_connections(params: ConnectionIdParams, ctx) -> ActionResult:
+@chat.function(
+    "list_connections",
+    "List the connected monday.com accounts.",
+    action_type="read",
+    chain_callable=True,
+    data_model=ConnectionList
+)
+async def list_connections(ctx, params: NoParams) -> ActionResult:
+    """List all saved monday.com connections."""
     conns = await _load_connections(ctx)
     records = [
         ConnectionRecord(
             id=c["id"],
-            label=c.get("label", ""),
-            masked_key=_mask(c.get("api_token", "")),
+            label=c.get("label", "monday.com"),
+            api_token_preview=_mask(c.get("api_token", "")),
             is_active=c.get("is_active", False)
         )
         for c in conns
     ]
-    return ActionResult.ok(ConnectionList(connections=records, total=len(records)).model_dump())
+    return ActionResult.success(ConnectionList(connections=records, count=len(records)), summary=f"{len(records)} connection(s) found.")
 
-async def disconnect_monday(params: ConnectionIdParams, ctx) -> ActionResult:
+@chat.function(
+    "disconnect_monday",
+    "Disconnect a monday.com account.",
+    action_type="write",
+    chain_callable=True,
+    event="monday-com-connector.disconnect_monday",
+    effects=["delete:connection"],
+    data_model=DeleteResult
+)
+async def disconnect_monday(ctx, params: ConnectionIdParams) -> ActionResult:
+    """Disconnect and remove a monday.com account."""
     conns = await _load_connections(ctx)
-    target = params.connection_id
-    if not target:
-        active = [c for c in conns if c.get("is_active")]
-        if active:
-            target = active[0]["id"]
-        elif conns:
-            target = conns[0]["id"]
-    new_conns = [c for c in conns if c["id"] != target]
-    if len(new_conns) == len(conns):
-        return ActionResult.error(f"Connection '{target}' not found.")
-    if new_conns and not any(c.get("is_active") for c in new_conns):
-        new_conns[0]["is_active"] = True
-    await _save_connections(ctx, new_conns)
-    return ActionResult.ok({"disconnected_id": target}, summary="monday.com connection removed.")
+    filtered = [c for c in conns if c["id"] != params.connection_id]
+    if len(filtered) == len(conns):
+        return ActionResult.error(f"Connection '{params.connection_id}' not found.")
+    if filtered and not any(c.get("is_active") for c in filtered):
+        filtered[0]["is_active"] = True
+    await _save_connections(ctx, filtered)
+    return ActionResult.success(DeleteResult(connection_id=params.connection_id, status="disconnected"), summary=f"Disconnected {params.connection_id}.")

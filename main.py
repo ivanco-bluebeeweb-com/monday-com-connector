@@ -1,31 +1,18 @@
-"""App entry point registering tools and panels for monday.com Connector."""
-from app import ext
-import handlers_connection as hc
-import handlers_resources as hr
-import panels
+"""Entrypoint for monday.com Connector validation and deployment."""
+import os, sys
 
-# Register connection tools
-ext.register_tool(hc.connect_monday)
-ext.register_tool(hc.list_connections)
-ext.register_tool(hc.disconnect_monday)
+_EXT_DIR = os.path.dirname(os.path.abspath(__file__))
+if _EXT_DIR not in sys.path:
+    sys.path.insert(0, _EXT_DIR)
 
-# Register functional tools
-ext.register_tool(hr.list_boards)
-ext.register_tool(hr.get_board)
-ext.register_tool(hr.create_board)
-ext.register_tool(hr.list_items)
-ext.register_tool(hr.get_item)
-ext.register_tool(hr.create_item)
-ext.register_tool(hr.update_item_column)
-ext.register_tool(hr.delete_item)
-ext.register_tool(hr.create_update)
-ext.register_tool(hr.list_workspaces)
-ext.register_tool(hr.create_webhook)
-ext.register_tool(hr.audit_monday_health)
+for _mod in (
+    "app", "schemas", "monday_client", "handlers_connection",
+    "handlers_resources", "panels", "panels_settings",
+):
+    sys.modules.pop(_mod, None)
 
-# Register panels
-ext.register_panel(panels.main_panel, id="main")
-ext.register_panel(panels.settings_panel, id="__panel__monday_com_settings")
-
-if __name__ == "__main__":
-    ext.run()
+from app import ext, chat  # noqa: E402,F401
+import handlers_connection  # noqa: E402,F401
+import handlers_resources   # noqa: E402,F401
+import panels               # noqa: E402,F401
+import panels_settings      # noqa: E402,F401

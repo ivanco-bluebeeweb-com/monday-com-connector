@@ -2,6 +2,7 @@
 from __future__ import annotations
 from imperal_sdk import ui
 from app import ext
+import handlers_connection as h
 
 def _settings_button() -> ui.UINode:
     return ui.Button(
@@ -9,7 +10,7 @@ def _settings_button() -> ui.UINode:
         variant="secondary",
         size="sm",
         icon="settings",
-        on_click=ui.Call("__panel__monday_com_settings")
+        on_click=ui.Call("__monday_settings")
     )
 
 def _help_modal() -> ui.UINode:
@@ -18,49 +19,59 @@ def _help_modal() -> ui.UINode:
         title="Connecting monday.com",
         children=[
             ui.Text(
-                "1. Sign in to your monday.com dashboard and navigate to API & Integrations Settings.\n"
-                "2. Generate an API Key or Bearer Token with suitable permissions.\n"
-                "3. Paste the API Key and optional Base URL into the form on the left.\n"
-                "4. Click Connect monday.com to verify and save your credentials.",
+                "1. Sign in to your monday.com account and go to Admin > API.\n"
+                "2. Generate or copy your personal API token.\n"
+                "3. Enter the connection label and token below.\n"
+                "4. Click Connect monday.com to verify and save.",
                 variant="body"
             )
         ]
     )
 
-@ext.panel(slot="sidebar")
-async def main_panel(ctx) -> ui.UINode:
-    form = ui.Form(
-        id="connect_monday_com_form",
-        submit_label="Connect monday.com",
-        action=ui.Call("connect_monday_com"),
-        children=[
-            ui.Input(
-                name="label",
-                label="Connection Label",
-                placeholder="e.g. Production Account"
-            ),
-            ui.Input(
-                name="api_key",
-                label="API Key / Token",
-                placeholder="Enter monday.com API Key or Bearer Token"
-            ),
-            ui.Input(
-                name="base_url",
-                label="Base URL (optional)",
-                placeholder="https://monday.com"
-            )
-        ]
-    )
+@ext.panel("monday_sidebar", slot="left")
+async def monday_sidebar(ctx, **kwargs) -> ui.UINode:
+    connections = await h._load_connections(ctx)
+    conn_items = [
+        ui.Text(c.get("label") or "monday.com Account", variant="body")
+        for c in connections
+    ] if connections else [ui.Text("No monday.com accounts connected yet.", variant="caption")]
 
     return ui.Stack(
+        direction="v",
+        gap=3,
         children=[
-            ui.Heading("monday.com Connector", level=3),
-            ui.Text("Connect and manage your monday.com workspace.", variant="caption"),
+            ui.Text("monday.com", variant="heading"),
+            ui.Stack(direction="v", gap=1, children=conn_items),
             ui.Divider(),
-            form,
+            ui.Form(
+                submit_label="Connect monday.com",
+                action=ui.Call("connect_monday"),
+                children=[
+                    ui.Stack(
+                        direction="v",
+                        gap=2,
+                        children=[
+                            ui.Stack(
+                                direction="v",
+                                gap=1,
+                                children=[
+                                    ui.Text("Account label", variant="label"),
+                                    ui.Input(param_name="label", placeholder="e.g. Work Team")
+                                ]
+                            ),
+                            ui.Stack(
+                                direction="v",
+                                gap=1,
+                                children=[
+                                    ui.Text("API Token", variant="label"),
+                                    ui.Input(param_name="api_token", placeholder="monday.com v2 API Token")
+                                ]
+                            )
+                        ]
+                    )
+                ]
+            ),
             ui.Divider(),
-            _help_modal(),
-            ui.Divider(),
-            _settings_button()
+            ui.Stack(direction="h", gap=2, children=[_settings_button(), _help_modal()])
         ]
     )

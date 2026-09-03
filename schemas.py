@@ -1,7 +1,30 @@
 """Pydantic schemas for monday.com Connector (GraphQL API v2)."""
 from __future__ import annotations
-from typing import Any, Optional
+from typing import Any, Optional, List, Dict
 from pydantic import BaseModel, Field
+
+class NoParams(BaseModel):
+    """Empty parameter model."""
+    pass
+
+class ConnectionRecord(BaseModel):
+    id: str = Field(description="Connection ID")
+    label: str = Field(description="Connection label")
+    api_token_preview: str = Field(description="Masked token preview")
+    is_active: bool = Field(default=True, description="Active status")
+
+class ConnectionList(BaseModel):
+    connections: List[ConnectionRecord] = Field(default_factory=list)
+    count: int = Field(default=0)
+
+class ConnectResult(BaseModel):
+    id: str = Field(description="Connection ID")
+    label: str = Field(description="Connection label")
+    status: str = Field(default="connected")
+
+class DeleteResult(BaseModel):
+    connection_id: str = Field(description="Deleted connection ID")
+    status: str = Field(default="disconnected")
 
 class ConnectMondayParams(BaseModel):
     label: str = Field(default="", description="Friendly connection label, e.g. Acme Monday.")
@@ -48,7 +71,7 @@ class UpdateItemColumnParams(BaseModel):
     board_id: int = Field(description="Numeric Board ID.")
     item_id: int = Field(description="Numeric Item ID.")
     column_id: str = Field(description="Column ID to update.")
-    value: str = Field(description="JSON-encoded value or string representation for the column.")
+    value: str = Field(description="Raw column value string / JSON.")
 
 class DeleteItemParams(BaseModel):
     connection_id: str = Field(default="", description="Connection identifier.")
@@ -56,25 +79,20 @@ class DeleteItemParams(BaseModel):
 
 class CreateUpdateParams(BaseModel):
     connection_id: str = Field(default="", description="Connection identifier.")
-    item_id: int = Field(description="Numeric Item ID.")
-    body: str = Field(description="Update text/comment (HTML or plain text).")
+    item_id: int = Field(description="Numeric Item ID to attach update to.")
+    body: str = Field(description="Text content of the update.")
 
 class ListWorkspacesParams(BaseModel):
     connection_id: str = Field(default="", description="Connection identifier.")
-    limit: int = Field(default=50, description="Maximum number of workspaces to return.")
+    limit: int = Field(default=25, description="Maximum number of workspaces to return (1-100).")
+    page: int = Field(default=1, description="Page number.")
 
 class CreateWebhookParams(BaseModel):
     connection_id: str = Field(default="", description="Connection identifier.")
-    board_id: int = Field(description="Board ID to listen on.")
-    url: str = Field(description="Endpoint URL to receive event payloads.")
-    event: str = Field(description="Event name: change_column_value, create_item, item_name_changed, etc.")
+    board_id: int = Field(description="Numeric Board ID.")
+    url: str = Field(description="HTTPS callback endpoint URL.")
+    event: str = Field(default="change_column_value", description="Event topic to subscribe to.")
 
-class ConnectionRecord(BaseModel):
-    id: str
-    label: str
-    masked_key: str
-    is_active: bool
-
-class ConnectionList(BaseModel):
-    connections: list[ConnectionRecord]
-    total: int
+class GenericDataResult(BaseModel):
+    data: Any = Field(default=None)
+    summary: str = Field(default="")

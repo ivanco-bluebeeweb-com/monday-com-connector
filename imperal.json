@@ -2,220 +2,608 @@
   "manifest_schema_version": 3,
   "sdk_version": "5.13.1",
   "app_id": "monday-com-connector",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "name": "monday.com",
   "description": "Comprehensive monday.com connector: boards, items, column values, updates, workspaces, webhooks, and health audits via GraphQL API v2.",
   "icon": "icon.svg",
   "actions_explicit": true,
   "system": false,
   "capabilities": [
-    "monday:read",
-    "monday:write"
+    "monday:manage"
   ],
   "tools": [
     {
       "name": "connect_monday",
-      "description": "Connect monday.com via Personal API Token.",
-      "parameters_schema": {
-        "type": "object",
+      "description": "Connect your own monday.com account by saving its API token.",
+      "action_type": "write",
+      "chain_callable": true,
+      "effects": [
+        "create:connection"
+      ],
+      "id_projection": "",
+      "params_schema": {
         "properties": {
           "label": {
-            "type": "string",
-            "default": ""
+            "default": "",
+            "description": "Friendly connection label, e.g. Acme Monday.",
+            "title": "Label",
+            "type": "string"
           },
           "api_token": {
+            "description": "monday.com Personal API token (found in Developer / API settings).",
+            "title": "Api Token",
             "type": "string"
           }
         },
         "required": [
           "api_token"
-        ]
-      }
+        ],
+        "title": "ConnectMondayParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "id": {
+            "description": "Connection ID",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "description": "Connection label",
+            "title": "Label",
+            "type": "string"
+          },
+          "status": {
+            "default": "connected",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "ConnectResult",
+        "type": "object"
+      },
+      "event": "monday-com-connector.connect_monday",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_monday-com-connector_chat"
     },
     {
       "name": "list_connections",
-      "description": "List connected monday.com accounts.",
-      "parameters_schema": {
-        "type": "object",
-        "properties": {}
-      }
+      "description": "List the connected monday.com accounts.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
+        "description": "Empty parameter model.",
+        "properties": {},
+        "title": "NoParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "$defs": {
+          "ConnectionRecord": {
+            "properties": {
+              "id": {
+                "description": "Connection ID",
+                "title": "Id",
+                "type": "string"
+              },
+              "label": {
+                "description": "Connection label",
+                "title": "Label",
+                "type": "string"
+              },
+              "api_token_preview": {
+                "description": "Masked token preview",
+                "title": "Api Token Preview",
+                "type": "string"
+              },
+              "is_active": {
+                "default": true,
+                "description": "Active status",
+                "title": "Is Active",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "api_token_preview"
+            ],
+            "title": "ConnectionRecord",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "connections": {
+            "items": {
+              "$ref": "#/$defs/ConnectionRecord"
+            },
+            "title": "Connections",
+            "type": "array"
+          },
+          "count": {
+            "default": 0,
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "title": "ConnectionList",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_monday-com-connector_chat"
     },
     {
       "name": "disconnect_monday",
       "description": "Disconnect a monday.com account.",
-      "parameters_schema": {
-        "type": "object",
+      "action_type": "write",
+      "chain_callable": true,
+      "effects": [
+        "delete:connection"
+      ],
+      "id_projection": "",
+      "params_schema": {
         "properties": {
           "connection_id": {
-            "type": "string",
-            "default": ""
+            "default": "",
+            "description": "Connection identifier (empty uses active connection).",
+            "title": "Connection Id",
+            "type": "string"
           }
-        }
-      }
+        },
+        "title": "ConnectionIdParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "connection_id": {
+            "description": "Deleted connection ID",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "status": {
+            "default": "disconnected",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "connection_id"
+        ],
+        "title": "DeleteResult",
+        "type": "object"
+      },
+      "event": "monday-com-connector.disconnect_monday",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_monday-com-connector_chat"
     },
     {
       "name": "list_boards",
-      "description": "List monday.com boards, optionally filtered by workspace.",
-      "parameters_schema": {
-        "type": "object",
+      "description": "List monday.com boards.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
         "properties": {
           "connection_id": {
-            "type": "string",
-            "default": ""
+            "default": "",
+            "description": "Connection identifier.",
+            "title": "Connection Id",
+            "type": "string"
           },
           "limit": {
-            "type": "integer",
-            "default": 25
+            "default": 25,
+            "description": "Maximum number of boards to return (1-100).",
+            "title": "Limit",
+            "type": "integer"
           },
           "page": {
-            "type": "integer",
-            "default": 1
+            "default": 1,
+            "description": "Page number.",
+            "title": "Page",
+            "type": "integer"
           },
           "workspace_id": {
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional workspace ID filter.",
+            "title": "Workspace Id"
           }
-        }
-      }
+        },
+        "title": "ListBoardsParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "data": {
+            "default": null,
+            "title": "Data"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "title": "GenericDataResult",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_monday-com-connector_chat"
     },
     {
       "name": "get_board",
-      "description": "Get detailed structure of a board including columns and groups.",
-      "parameters_schema": {
-        "type": "object",
+      "description": "Read details of a monday.com board.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
         "properties": {
           "connection_id": {
-            "type": "string",
-            "default": ""
+            "default": "",
+            "description": "Connection identifier.",
+            "title": "Connection Id",
+            "type": "string"
           },
           "board_id": {
+            "description": "Numeric Board ID.",
+            "title": "Board Id",
             "type": "integer"
           }
         },
         "required": [
           "board_id"
-        ]
-      }
+        ],
+        "title": "GetBoardParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "data": {
+            "default": null,
+            "title": "Data"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "title": "GenericDataResult",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_monday-com-connector_chat"
     },
     {
       "name": "create_board",
-      "description": "Create a new board in monday.com.",
-      "parameters_schema": {
-        "type": "object",
+      "description": "Create a new monday.com board.",
+      "action_type": "write",
+      "chain_callable": true,
+      "effects": [
+        "create:board"
+      ],
+      "id_projection": "",
+      "params_schema": {
         "properties": {
           "connection_id": {
-            "type": "string",
-            "default": ""
+            "default": "",
+            "description": "Connection identifier.",
+            "title": "Connection Id",
+            "type": "string"
           },
           "name": {
+            "description": "Name of the new board.",
+            "title": "Name",
             "type": "string"
           },
           "board_kind": {
-            "type": "string",
-            "default": "public"
+            "default": "public",
+            "description": "Board kind: public, private, or share.",
+            "title": "Board Kind",
+            "type": "string"
           },
           "workspace_id": {
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional workspace ID.",
+            "title": "Workspace Id"
           }
         },
         "required": [
           "name"
-        ]
-      }
+        ],
+        "title": "CreateBoardParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "data": {
+            "default": null,
+            "title": "Data"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "title": "GenericDataResult",
+        "type": "object"
+      },
+      "event": "monday-com-connector.create_board",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_monday-com-connector_chat"
     },
     {
       "name": "list_items",
-      "description": "List items on a board with pagination.",
-      "parameters_schema": {
-        "type": "object",
+      "description": "List items inside a monday.com board.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
         "properties": {
           "connection_id": {
-            "type": "string",
-            "default": ""
+            "default": "",
+            "description": "Connection identifier.",
+            "title": "Connection Id",
+            "type": "string"
           },
           "board_id": {
+            "description": "Numeric Board ID.",
+            "title": "Board Id",
             "type": "integer"
           },
           "limit": {
-            "type": "integer",
-            "default": 50
+            "default": 50,
+            "description": "Maximum number of items to return (1-100).",
+            "title": "Limit",
+            "type": "integer"
           },
           "cursor": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Pagination cursor.",
+            "title": "Cursor"
           }
         },
         "required": [
           "board_id"
-        ]
-      }
+        ],
+        "title": "ListItemsParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "data": {
+            "default": null,
+            "title": "Data"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "title": "GenericDataResult",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_monday-com-connector_chat"
     },
     {
       "name": "get_item",
-      "description": "Get item details including column values and updates.",
-      "parameters_schema": {
-        "type": "object",
+      "description": "Read details of a monday.com item.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
         "properties": {
           "connection_id": {
-            "type": "string",
-            "default": ""
+            "default": "",
+            "description": "Connection identifier.",
+            "title": "Connection Id",
+            "type": "string"
           },
           "item_id": {
+            "description": "Numeric Item ID.",
+            "title": "Item Id",
             "type": "integer"
           }
         },
         "required": [
           "item_id"
-        ]
-      }
+        ],
+        "title": "GetItemParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "data": {
+            "default": null,
+            "title": "Data"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "title": "GenericDataResult",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_monday-com-connector_chat"
     },
     {
       "name": "create_item",
-      "description": "Create a new item on a board.",
-      "parameters_schema": {
-        "type": "object",
+      "description": "Create a new item in a monday.com board.",
+      "action_type": "write",
+      "chain_callable": true,
+      "effects": [
+        "create:item"
+      ],
+      "id_projection": "",
+      "params_schema": {
         "properties": {
           "connection_id": {
-            "type": "string",
-            "default": ""
+            "default": "",
+            "description": "Connection identifier.",
+            "title": "Connection Id",
+            "type": "string"
           },
           "board_id": {
+            "description": "Numeric Board ID.",
+            "title": "Board Id",
             "type": "integer"
           },
           "item_name": {
+            "description": "Name/title of the item.",
+            "title": "Item Name",
             "type": "string"
           },
           "group_id": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional group ID in the board.",
+            "title": "Group Id"
           },
           "column_values": {
-            "type": "object"
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Dictionary of column values to set.",
+            "title": "Column Values"
           }
         },
         "required": [
           "board_id",
           "item_name"
-        ]
-      }
+        ],
+        "title": "CreateItemParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "data": {
+            "default": null,
+            "title": "Data"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "title": "GenericDataResult",
+        "type": "object"
+      },
+      "event": "monday-com-connector.create_item",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_monday-com-connector_chat"
     },
     {
       "name": "update_item_column",
-      "description": "Update a single column value of an item.",
-      "parameters_schema": {
-        "type": "object",
+      "description": "Update a column value on a monday.com item.",
+      "action_type": "write",
+      "chain_callable": true,
+      "effects": [
+        "update:item"
+      ],
+      "id_projection": "",
+      "params_schema": {
         "properties": {
           "connection_id": {
-            "type": "string",
-            "default": ""
+            "default": "",
+            "description": "Connection identifier.",
+            "title": "Connection Id",
+            "type": "string"
           },
           "board_id": {
+            "description": "Numeric Board ID.",
+            "title": "Board Id",
             "type": "integer"
           },
           "item_id": {
+            "description": "Numeric Item ID.",
+            "title": "Item Id",
             "type": "integer"
           },
           "column_id": {
+            "description": "Column ID to update.",
+            "title": "Column Id",
             "type": "string"
           },
           "value": {
+            "description": "Raw column value string / JSON.",
+            "title": "Value",
             "type": "string"
           }
         },
@@ -224,114 +612,319 @@
           "item_id",
           "column_id",
           "value"
-        ]
-      }
+        ],
+        "title": "UpdateItemColumnParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "data": {
+            "default": null,
+            "title": "Data"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "title": "GenericDataResult",
+        "type": "object"
+      },
+      "event": "monday-com-connector.update_item_column",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_monday-com-connector_chat"
     },
     {
       "name": "delete_item",
-      "description": "Delete an item from a board.",
-      "parameters_schema": {
-        "type": "object",
+      "description": "Delete an item from a monday.com board.",
+      "action_type": "write",
+      "chain_callable": true,
+      "effects": [
+        "delete:item"
+      ],
+      "id_projection": "",
+      "params_schema": {
         "properties": {
           "connection_id": {
-            "type": "string",
-            "default": ""
+            "default": "",
+            "description": "Connection identifier.",
+            "title": "Connection Id",
+            "type": "string"
           },
           "item_id": {
+            "description": "Numeric Item ID to delete.",
+            "title": "Item Id",
             "type": "integer"
           }
         },
         "required": [
           "item_id"
-        ]
-      }
+        ],
+        "title": "DeleteItemParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "data": {
+            "default": null,
+            "title": "Data"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "title": "GenericDataResult",
+        "type": "object"
+      },
+      "event": "monday-com-connector.delete_item",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_monday-com-connector_chat"
     },
     {
       "name": "create_update",
-      "description": "Post an update/comment on an item.",
-      "parameters_schema": {
-        "type": "object",
+      "description": "Post an update/comment to a monday.com item.",
+      "action_type": "write",
+      "chain_callable": true,
+      "effects": [
+        "create:update"
+      ],
+      "id_projection": "",
+      "params_schema": {
         "properties": {
           "connection_id": {
-            "type": "string",
-            "default": ""
+            "default": "",
+            "description": "Connection identifier.",
+            "title": "Connection Id",
+            "type": "string"
           },
           "item_id": {
+            "description": "Numeric Item ID to attach update to.",
+            "title": "Item Id",
             "type": "integer"
           },
           "body": {
+            "description": "Text content of the update.",
+            "title": "Body",
             "type": "string"
           }
         },
         "required": [
           "item_id",
           "body"
-        ]
-      }
+        ],
+        "title": "CreateUpdateParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "data": {
+            "default": null,
+            "title": "Data"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "title": "GenericDataResult",
+        "type": "object"
+      },
+      "event": "monday-com-connector.create_update",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_monday-com-connector_chat"
     },
     {
       "name": "list_workspaces",
-      "description": "List workspaces in monday.com.",
-      "parameters_schema": {
-        "type": "object",
+      "description": "List monday.com workspaces.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
         "properties": {
           "connection_id": {
-            "type": "string",
-            "default": ""
+            "default": "",
+            "description": "Connection identifier.",
+            "title": "Connection Id",
+            "type": "string"
           },
           "limit": {
-            "type": "integer",
-            "default": 50
+            "default": 25,
+            "description": "Maximum number of workspaces to return (1-100).",
+            "title": "Limit",
+            "type": "integer"
+          },
+          "page": {
+            "default": 1,
+            "description": "Page number.",
+            "title": "Page",
+            "type": "integer"
           }
-        }
-      }
+        },
+        "title": "ListWorkspacesParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "data": {
+            "default": null,
+            "title": "Data"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "title": "GenericDataResult",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_monday-com-connector_chat"
     },
     {
       "name": "create_webhook",
-      "description": "Create a webhook subscription for board events.",
-      "parameters_schema": {
-        "type": "object",
+      "description": "Register a webhook subscription on a monday.com board.",
+      "action_type": "write",
+      "chain_callable": true,
+      "effects": [
+        "create:webhook"
+      ],
+      "id_projection": "",
+      "params_schema": {
         "properties": {
           "connection_id": {
-            "type": "string",
-            "default": ""
+            "default": "",
+            "description": "Connection identifier.",
+            "title": "Connection Id",
+            "type": "string"
           },
           "board_id": {
+            "description": "Numeric Board ID.",
+            "title": "Board Id",
             "type": "integer"
           },
           "url": {
+            "description": "HTTPS callback endpoint URL.",
+            "title": "Url",
             "type": "string"
           },
           "event": {
+            "default": "change_column_value",
+            "description": "Event topic to subscribe to.",
+            "title": "Event",
             "type": "string"
           }
         },
         "required": [
           "board_id",
-          "url",
-          "event"
-        ]
-      }
+          "url"
+        ],
+        "title": "CreateWebhookParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "data": {
+            "default": null,
+            "title": "Data"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "title": "GenericDataResult",
+        "type": "object"
+      },
+      "event": "monday-com-connector.create_webhook",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_monday-com-connector_chat"
     },
     {
       "name": "audit_monday_health",
-      "description": "Audit monday.com account connectivity and board health.",
-      "parameters_schema": {
-        "type": "object",
+      "description": "Audit connectivity and resource metrics for monday.com.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
         "properties": {
           "connection_id": {
-            "type": "string",
-            "default": ""
+            "default": "",
+            "description": "Connection identifier (empty uses active connection).",
+            "title": "Connection Id",
+            "type": "string"
           }
-        }
-      }
+        },
+        "title": "ConnectionIdParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "data": {
+            "default": null,
+            "title": "Data"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "title": "GenericDataResult",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_monday-com-connector_chat"
     }
   ],
+  "signals": [],
+  "schedules": [],
+  "required_scopes": [],
+  "icon_size_bytes": 545,
+  "lifecycle": {
+    "health_check": {
+      "interval_sec": 60
+    }
+  },
   "panels": [
     {
-      "id": "main",
-      "title": "monday.com",
-      "description": "monday.com workspaces, boards, and items management."
+      "panel_id": "monday_sidebar",
+      "slot": "left",
+      "title": "",
+      "tree": {},
+      "icon": "",
+      "refresh": "manual",
+      "center_overlay": false
+    },
+    {
+      "panel_id": "monday_settings",
+      "slot": "center",
+      "title": "",
+      "tree": {},
+      "icon": "",
+      "refresh": "manual",
+      "center_overlay": false
     }
   ],
   "pricing": {
@@ -360,7 +953,6 @@
       "list_workspaces": 8,
       "create_webhook": 16,
       "audit_monday_health": 40
-    },
-    "notes": "Canonical pricing aligned with PRICING_POLICY.md (standard scale 0/8/16/20/40/60)."
+    }
   }
 }
