@@ -1,4 +1,4 @@
-"""Panel UI for monday.com Connector."""
+"""Panel UI for monday.com Connector following UI_INTERFACE_STANDARD.md and AUTH_AND_CREDENTIALS_STANDARD.md."""
 from __future__ import annotations
 from imperal_sdk import ui
 from app import ext
@@ -19,10 +19,7 @@ def _help_modal() -> ui.UINode:
         title="Connecting monday.com",
         children=[
             ui.Text(
-                "1. Sign in to your monday.com account and go to Admin > API.\n"
-                "2. Generate or copy your personal API token.\n"
-                "3. Enter the connection label and token below.\n"
-                "4. Click Connect monday.com to verify and save.",
+                "1. Sign in to your monday.com account and navigate to API/Integration or OAuth settings.\n2. Choose your preferred authentication method (OAuth SSO, API Key / Personal Token, or Client Credentials / Service Account).\n3. Authorize or enter your credentials above and click Connect.",
                 variant="body"
             )
         ]
@@ -30,48 +27,86 @@ def _help_modal() -> ui.UINode:
 
 @ext.panel("monday_sidebar", slot="left")
 async def monday_sidebar(ctx, **kwargs) -> ui.UINode:
-    connections = await h._load_connections(ctx)
-    conn_items = [
-        ui.Text(c.get("label") or "monday.com Account", variant="body")
-        for c in connections
-    ] if connections else [ui.Text("No monday.com accounts connected yet.", variant="caption")]
-
     return ui.Stack(
         direction="v",
         gap=3,
+        align="stretch",
         children=[
             ui.Text("monday.com", variant="heading"),
-            ui.Stack(direction="v", gap=1, children=conn_items),
-            ui.Divider(),
-            ui.Form(
-                submit_label="Connect monday.com",
-                action=ui.Call("connect_monday"),
+            ui.Stack(
+                direction="v",
+                gap=1,
+                align="stretch",
                 children=[
-                    ui.Stack(
-                        direction="v",
-                        gap=2,
-                        children=[
-                            ui.Stack(
-                                direction="v",
-                                gap=1,
-                                children=[
-                                    ui.Text("Account label", variant="label"),
-                                    ui.Input(param_name="label", placeholder="e.g. Work Team")
-                                ]
-                            ),
-                            ui.Stack(
-                                direction="v",
-                                gap=1,
-                                children=[
-                                    ui.Text("API Token", variant="label"),
-                                    ui.Input(param_name="api_token", placeholder="monday.com v2 API Token")
-                                ]
-                            )
-                        ]
-                    )
+                    ui.Text("Manage your monday.com connections and integrations.", variant="caption"),
                 ]
             ),
             ui.Divider(),
-            ui.Stack(direction="h", gap=2, children=[_settings_button(), _help_modal()])
+            ui.Stack(
+                direction="v",
+                gap=2,
+                align="stretch",
+                children=[
+                    ui.Button(
+                        "Sign in with monday.com (OAuth / SSO)",
+                        variant="primary",
+                        size="sm",
+                        icon="login"
+                    ),
+                    ui.Divider(),
+                    ui.Text("Or connect via API Key or Service Account", variant="caption"),
+                    ui.Form(
+                        submit_label="Connect monday.com",
+                        action=ui.Call("connect_monday"),
+                        children=[
+                            ui.Stack(
+                                direction="v",
+                                gap=2,
+                                align="stretch",
+                                children=[
+                                    ui.Stack(
+                                        direction="v",
+                                        gap=1,
+                                        align="stretch",
+                                        children=[
+                                            ui.Text("Authentication Method", variant="label"),
+                                            ui.Select(
+                                                param_name="auth_mode",
+                                                value="api_key",
+                                                options=[
+                                                    {"label": "API Key / Personal Access Token", "value": "api_key"},
+                                                    {"label": "OAuth 2.0 Bearer Token", "value": "oauth"},
+                                                    {"label": "Client Credentials (Service Account / Machine-to-Machine)", "value": "client_credentials"},
+                                                ]
+                                            ),
+                                        ]
+                                    ),
+                                    ui.Stack(
+                                        direction="v",
+                                        gap=1,
+                                        align="stretch",
+                                        children=[
+                                            ui.Text("Connection Label", variant="label"),
+                                            ui.Input(param_name="label", placeholder="e.g. Production monday.com"),
+                                        ]
+                                    ),
+                                    ui.Stack(
+                                        direction="v",
+                                        gap=1,
+                                        align="stretch",
+                                        children=[
+                                            ui.Text("API Key / Access Token", variant="label"),
+                                            ui.Input(param_name="api_key", placeholder="Paste API Key, Bearer or Access Token"),
+                                        ]
+                                    ),
+                                ]
+                            )
+                        ]
+                    ),
+                ]
+            ),
+            _help_modal(),
+            ui.Spacer(),
+            _settings_button(),
         ]
     )
