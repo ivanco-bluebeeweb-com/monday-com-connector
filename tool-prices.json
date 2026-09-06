@@ -1,17 +1,20 @@
 {
-  "connect_monday": 0,
-  "list_connections": 0,
-  "disconnect_monday": 0,
-  "list_boards": 8,
-  "get_board": 8,
-  "create_board": 16,
-  "list_items": 8,
-  "get_item": 8,
-  "create_item": 16,
-  "update_item_column": 16,
-  "delete_item": 16,
-  "create_update": 16,
-  "list_workspaces": 8,
-  "create_webhook": 16,
-  "audit_monday_health": 40
+  "pricing_model": "per_action",
+  "tool_prices": {
+    "connect_monday": 0,
+    "list_connections": 0,
+    "disconnect_monday": 0,
+    "list_workspaces": 1,
+    "list_boards": 1,
+    "get_board": 1,
+    "create_board": 3,
+    "list_items": 1,
+    "get_item": 1,
+    "create_item": 2,
+    "update_item_column": 2,
+    "delete_item": 2,
+    "create_update": 2,
+    "create_webhook": 3,
+    "audit_monday_health": 5
+  }
 }

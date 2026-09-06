@@ -1,17 +1,33 @@
-# monday.com Connector — API Discovery
+# monday.com Connector — Discovery & Feature Matrix
 
-## Discovery status
-**Pending live official-documentation verification.** This connector must not claim an endpoint, OAuth scope, webhook, or write capability until it is verified against monday.com's current official developer documentation and a customer-authorized account.
+## 1. Classification of Capabilities
 
-## Research checklist
-- Official API base URLs, versions, pagination, filtering, idempotency and rate limits.
-- Authentication types actually offered: OAuth 2.0 authorization code/client credentials, API token, service account, signed request, or local/self-hosted connection.
-- Required scopes/roles/plan tiers, regional endpoints, admin approval and consent lifecycle.
-- Read, create, update, archive/delete, search, bulk, asynchronous-job and webhook surfaces.
-- Error contract, retries, eventual consistency, provider audit log, sandbox/test tenant and webhook signature verification.
+| Capability | Inbound (Imperal -> monday) | Outbound (monday -> Imperal) | Coverage |
+| :--- | :---: | :---: | :---: |
+| Workspaces | - | Read (List) | Read-only |
+| Boards | Write (Create) | Read (List, Get) | Both |
+| Items & Subitems | Write (Create, Update Column, Delete) | Read (List, Get) | Both |
+| Updates (Comments) | Write (Post Update) | Read (List) | Both |
+| Webhooks | Write (Create) | Receive (Events) | Both |
+| Health Audit | Analytical (Board & Item Health) | - | Internal |
 
-## Initial implementation rule
-Only operations confirmed during discovery go into `imperal.json`, schemas and handlers. Any unavailable or partner-only API is recorded as a technical blocker in the task instead of simulated.
+---
 
-## Source candidate
-https://monday.com
+## 2. Feature Tiers
+
+### Tier 1 — Core Essentials
+- `connect_monday`: Подключение через API токен или OAuth 2.0.
+- `list_workspaces`: Список рабочих пространств аккаунта.
+- `list_boards`: Доски аккаунта с типами и статусами.
+- `get_board`: Детальная структура доски со списком колонок и групп.
+- `create_board`: Создание новой доски (public/private).
+- `list_items`: Элементы доски со значениями колонок.
+- `get_item`: Детальная карточка элемента.
+- `create_item`: Создание нового элемента в группе.
+- `update_item_column`: Обновление конкретного значения колонки.
+- `delete_item`: Удаление элемента с доски.
+
+### Tier 2 — Collaboration & Automation
+- `create_update`: Публикация обновления/комментария к задаче.
+- `create_webhook`: Регистрация вебхука на события доски.
+- `audit_monday_health`: Value-add аудит структуры досок и зависших элементов.

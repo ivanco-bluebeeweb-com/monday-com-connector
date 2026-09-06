@@ -1,15 +1,8 @@
-# monday.com Connector — Ideal Onboarding
+# monday.com Connector — Ideal Onboarding Flow
 
-## User outcome
-A user connects a monday.com account safely, immediately confirms the account that was connected, then starts with a useful read-only operational overview rather than a blank tool list.
-
-## Flow
-1. **Welcome:** explain the connector's verified capability categories and any vendor plan/admin prerequisite.
-2. **Connect:** collect only the credentials documented in `AUTH_AND_CREDENTIALS.md`; provide setup instructions in a modal.
-3. **Verify:** make one harmless identity, tenant, or health request and save a labeled connection only after success.
-4. **First value:** present a focused summary/audit action plus primary resource browsing.
-5. **Operate:** group actions by read, create/update, automation/webhooks and high-impact operations.
-6. **Recover:** show reconnect guidance for expired OAuth, revoked keys, unavailable roles, rate limiting or disabled API access.
-
-## Trust and safety
-High-impact writes always describe their provider-side effect. Destructive actions must use the platform's required confirmation behavior. No provider capability is implied until official discovery verifies it.
+## 1. User Journey
+1. Пользователь открывает monday.com Connector.
+2. Выбирает удобный способ: OAuth SSO, Personal API Token или Enterprise App.
+3. Вводит API токен или проходит веб-авторизацию.
+4. Коннектор проверяет валидность токена запросом `query { me { id name email } }`.
+5. Успешный онбординг: доски и задачи мгновенно доступны в сайдбаре.
