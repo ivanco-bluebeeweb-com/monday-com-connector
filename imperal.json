@@ -954,5 +954,12 @@
       "create_webhook": 16,
       "audit_monday_health": 40
     }
-  }
+  },
+  "secrets": [
+    {
+      "name": "monday_connections",
+      "description": "Stored encrypted connections and credentials for monday-com-connector",
+      "required": false
+    }
+  ]
 }
